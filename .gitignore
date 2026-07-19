@@ -1,0 +1,37 @@
+# Secrets — never commit
+.env
+#.env.local
+*.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+tsconfig.tsbuildinfo
+npm-debug.log*
+
+# Databases / local artifacts
+*.db
+*.sqlite
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude local config
+.claude/
+
+# Stray artifacts
+_nul
+1.json

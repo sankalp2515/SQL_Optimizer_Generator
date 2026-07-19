@@ -1,0 +1,65 @@
+# Full-stack SQL Optimizer — one command runs everything:
+#
+#   GROQ_API_KEY=gsk_... docker compose up --build
+#
+# Frontend → http://localhost:4028
+# API      → http://localhost:8005/api/v1  (docs at /docs in development)
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sql_optimizer
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sql_optimizer"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./sql-optimizer-backend/sql-optimizer-backend
+      target: runtime
+    restart: unless-stopped
+    ports:
+      - "8005:8005"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/sql_optimizer
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ALLOWED_ORIGINS: http://localhost:4028
+      ENABLE_TELEMETRY: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8005/api/v1/health')\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./sql_optimizer_frontend/sql_optimizer_frontend
+      args:
+        # Baked into the browser bundle at build time — the browser calls
+        # the API directly, so this must be reachable from the host.
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8005/api/v1
+    restart: unless-stopped
+    ports:
+      - "4028:4028"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
